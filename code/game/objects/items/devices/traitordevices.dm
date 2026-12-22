@@ -409,6 +409,8 @@ effective or pretty fucking useless.
 	. = ..()
 	ADD_TRAIT(src, TRAIT_CONTRABAND, INNATE_TRAIT)
 
+/obj/item/
+
 /obj/machinery/porta_turret/syndicate/toolbox
 	integrity_failure = 0
 	max_integrity = 100

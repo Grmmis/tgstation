@@ -119,6 +119,18 @@
 	)
 	category = CAT_TOOLS
 
+	name = "Makeshift Voice Changer"
+	result = /obj/item/voice_changer
+	reqs = list(
+		/obj/item/cell //uhh
+		/obj/item/radio = 1
+		/obj/item/voice_recorder //uhh
+		/obj/item/stack/cable_coil = 15
+	)
+	tool_behaviors = list(TOOL_SCREWDRIVER, TOOL_MULTITOOL, TOOL_WIRECUTTER)
+	result = /obj/item/
+	time = 10 SECONDS
+
 /datum/crafting_recipe/jaws_of_recovery
 	name = "Modified Jaws of Recovery"
 	desc = "This one acts like regular jaws of life, letting you pry any door and doesn't announce doors you're prying open."
