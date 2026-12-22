@@ -118,18 +118,18 @@
 		/obj/item/stack/cable_coil = 5,
 	)
 	category = CAT_TOOLS
-
+/datum/crafting_recipe/voice_changer
 	name = "Makeshift Voice Changer"
 	result = /obj/item/voice_changer
 	reqs = list(
-		/obj/item/cell //uhh
 		/obj/item/radio = 1
-		/obj/item/voice_recorder //uhh
+		/obj/item/assembly/voice/
 		/obj/item/stack/cable_coil = 15
 	)
 	tool_behaviors = list(TOOL_SCREWDRIVER, TOOL_MULTITOOL, TOOL_WIRECUTTER)
 	result = /obj/item/
 	time = 10 SECONDS
+	category = CAT_TOOLS
 
 /datum/crafting_recipe/jaws_of_recovery
 	name = "Modified Jaws of Recovery"

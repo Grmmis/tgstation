@@ -409,7 +409,12 @@ effective or pretty fucking useless.
 	. = ..()
 	ADD_TRAIT(src, TRAIT_CONTRABAND, INNATE_TRAIT)
 
-/obj/item/
+/obj/item/gas_filter/voice_changer
+	name = "makeshift voice changer"
+	desc = "A homemade device that heavily distorts the voice of the user, completely disguising their identity.  However, its ramshackle construction makes it dependent on a battery and vulnerable to electromagnetic disturbance."
+	icon = 'icons/obj/devices/syndie_gadget.dmi'
+	icon_state = "jammer"
+	var/filter_status = 
 
 /obj/machinery/porta_turret/syndicate/toolbox
 	integrity_failure = 0
