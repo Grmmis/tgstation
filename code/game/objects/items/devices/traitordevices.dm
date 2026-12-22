@@ -414,7 +414,22 @@ effective or pretty fucking useless.
 	desc = "A homemade device that heavily distorts the voice of the user, completely disguising their identity.  However, its ramshackle construction makes it dependent on a battery and vulnerable to electromagnetic disturbance."
 	icon = 'icons/obj/devices/syndie_gadget.dmi'
 	icon_state = "jammer"
-	var/filter_status = 
+	var/obj/item/stock_parts/power_store/cell
+	var/filter_status = cell.percent
+	var/filter_strength_high = 0
+	var/filter_strength_mid = 0
+	var/filter_strength_low = 0
+	var/filter_efficiency = 0
+	//cell drain = STANDARD_CELL_RATE/10 + char_count/100
+
+/obj/item/gas_filter/examine(mob/user)
+	. = ..()
+	. += span_notice("The [src] is <b>[filter_status]%</b> charged")
+
+/obj/item/gas_filter/voice_changer/screwdriver_act(mob/living/user, obj/item/tool)
+	if(tryremovecell(user))
+		tool.play_tool_sound(src)
+	return TRUE
 
 /obj/machinery/porta_turret/syndicate/toolbox
 	integrity_failure = 0
