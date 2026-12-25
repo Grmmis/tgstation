@@ -103,11 +103,11 @@ effective or pretty fucking useless.
 	return . | ITEM_INTERACT_BLOCKING
 
 /obj/item/healthanalyzer/rad_laser/proc/radiation_aftereffect(mob/living/M, passed_intensity)
-	if(QDELETED(M) || !ishuman(M) || HAS_TRAIT(M, TRAIT_NO_RADIATION_EFFECTS))
+	if(QDELETED(M) || !ishuman(M) || HAS_TRAIT(M, TRAIT_RADIMMUNE))
 		return
 
 	if(passed_intensity >= 5)
-		M.apply_effect(round(passed_intensity/0.075), EFFECT_UNCONSCIOUS) //to save you some math, this is a round(intensity * 1.33) second long knockout
+		M.apply_effect(round(passed_intensity/0.075), EFFECT_UNCONSCIOUS) //to save you some math, this is a round(intensity * (4/3)) second long knockout
 
 /obj/item/healthanalyzer/rad_laser/proc/get_cooldown()
 	return round(max(10, (stealth*30 + intensity*5 - wavelength/4)))
@@ -270,7 +270,8 @@ effective or pretty fucking useless.
 		return
 
 	var/turf/our_turf = get_turf(owner)
-	if(our_turf?.check_lumcount_above(0.3))
+	var/lumcount = our_turf?.get_lumcount() || 0
+	if(lumcount > 0.3)
 		// Decay charge while invisible+ in the light
 		charge = max(0, charge - (max_charge * 0.05) * seconds_per_tick)
 		build_all_button_icons(UPDATE_BUTTON_STATUS)
@@ -392,7 +393,7 @@ effective or pretty fucking useless.
 	for (var/obj/item/radio/radio in target.get_all_contents() + target)
 		if(ignore_syndie && (radio.special_channels & RADIO_SPECIAL_SYNDIE))
 			continue
-		radio.set_broadcasting(FALSE, actual_setting = FALSE)
+		radio.set_broadcasting(FALSE)
 
 /obj/item/jammer/Destroy()
 	GLOB.active_jammers -= src
@@ -415,14 +416,17 @@ effective or pretty fucking useless.
 	icon = 'icons/obj/devices/syndie_gadget.dmi'
 	icon_state = "jammer"
 	var/obj/item/stock_parts/power_store/cell
-	var/filter_status = cell.percent
-	var/filter_strength_high = 0
-	var/filter_strength_mid = 0
-	var/filter_strength_low = 0
-	var/filter_efficiency = 0
+	filter_status = cell?.charge
+	filter_strength_high = 0
+	filter_strength_mid = 0
+	filter_strength_low = 0
+	filter_efficiency = 0
 	//cell drain = STANDARD_CELL_RATE/10 + char_count/100
 
-/obj/item/gas_filter/examine(mob/user)
+/obj/item/gas_filter/voice-changer/get_cell()
+	return cell
+
+/obj/item/gas_filter/voice_changer/examine(mob/user)
 	. = ..()
 	. += span_notice("The [src] is <b>[filter_status]%</b> charged")
 
@@ -430,6 +434,26 @@ effective or pretty fucking useless.
 	if(tryremovecell(user))
 		tool.play_tool_sound(src)
 	return TRUE
+
+/obj/item/gas_filter/voice_changer/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(!istype(tool, /obj/item/stock_parts/power_store/cell))
+		return NONE
+	if(cell)
+		to_chat(user, span_warning("[src] already has a cell!"))
+		return ITEM_INTERACT_BLOCKING
+
+	if(!user.transferItemToLoc(tool, src))
+		return ITEM_INTERACT_BLOCKING
+
+	cell = tool
+	to_chat(user, span_notice("You install a cell in [src]."))
+	update_appearance()
+	return ITEM_INTERACT_SUCCESS
+
+/obj/item/gas_filter/voice_changer/proc/tryremovecell(mob/user)
+		cell.forceMove(drop_location())
+		to_chat(user, span_notice("You remove the cell from [src]."))
+		return TRUE
 
 /obj/machinery/porta_turret/syndicate/toolbox
 	integrity_failure = 0
@@ -450,7 +474,7 @@ effective or pretty fucking useless.
 
 /obj/machinery/porta_turret/syndicate/toolbox/examine(mob/user)
 	. = ..()
-	if(faction_check_atom(user))
+	if(faction_check_atom(faction, user.faction))
 		. += span_notice("You can repair it by <b>left-clicking</b> with a combat wrench.")
 		. += span_notice("You can fold it by <b>right-clicking</b> with a combat wrench.")
 
@@ -463,39 +487,35 @@ effective or pretty fucking useless.
 
 	return TRUE
 
-/obj/machinery/porta_turret/syndicate/toolbox/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
-	if(!istype(tool, /obj/item/wrench/combat))
+/obj/machinery/porta_turret/syndicate/toolbox/attackby(obj/item/attacking_item, mob/living/user, list/modifiers, list/attack_modifiers)
+	if(!istype(attacking_item, /obj/item/wrench/combat))
 		return ..()
 
-	if(!tool.toolspeed) // This is a check for the laser wrench being off, I think
-		return ITEM_INTERACT_BLOCKING
+	if(!attacking_item.toolspeed)
+		return
 
 	if(user.combat_mode)
 		balloon_alert(user, "deconstructing...")
-		if(!tool.use_tool(src, user, 5 SECONDS, volume = 20))
-			return ITEM_INTERACT_BLOCKING
+		if(!attacking_item.use_tool(src, user, 5 SECONDS, volume = 20))
+			return
 
 		deconstruct(TRUE)
-		tool.play_tool_sound(src, 50)
+		attacking_item.play_tool_sound(src, 50)
 		balloon_alert(user, "deconstructed!")
-		return ITEM_INTERACT_SUCCESS
 
+	else
+		if(atom_integrity == max_integrity)
+			balloon_alert(user, "already repaired!")
+			return
 
-	if(atom_integrity == max_integrity)
-		balloon_alert(user, "already repaired!")
-		return ITEM_INTERACT_BLOCKING
+		balloon_alert(user, "repairing...")
+		while(atom_integrity != max_integrity)
+			if(!attacking_item.use_tool(src, user, 2 SECONDS, volume = 20))
+				return
 
-	balloon_alert(user, "repairing...")
-	. = ITEM_INTERACT_BLOCKING // I'm doing this such that at least one successful repair considers the interaction a success
-	while(atom_integrity != max_integrity)
-		if(!tool.use_tool(src, user, 2 SECONDS, volume = 20))
-			return .
+			repair_damage(10)
 
-		repair_damage(10)
-		. = ITEM_INTERACT_SUCCESS
-
-	balloon_alert(user, "repaired!")
-	return ITEM_INTERACT_SUCCESS
+		balloon_alert(user, "repaired!")
 
 /obj/machinery/porta_turret/syndicate/toolbox/on_deconstruction(disassembled)
 	if(disassembled)
@@ -519,7 +539,7 @@ effective or pretty fucking useless.
 		qdel(src)
 
 /obj/machinery/porta_turret/syndicate/toolbox/ui_status(mob/user, datum/ui_state/state)
-	if(faction_check_atom(user))
+	if(faction_check_atom(user.faction, faction))
 		return ..()
 
 	return UI_CLOSE
@@ -580,16 +600,14 @@ effective or pretty fucking useless.
 
 /obj/item/clothing/shoes/jackboots/dagger/equipped(mob/living/user, slot)
 	. = ..()
-
 	if(!(slot & ITEM_SLOT_FEET) || !istype(user))
-		return
-	modified_bodyparts += user.get_bodypart(BODY_ZONE_L_LEG)
-	modified_bodyparts += user.get_bodypart(BODY_ZONE_R_LEG)
-	for(var/obj/item/bodypart/bodypart in modified_bodyparts)
-		bodypart.unarmed_sharpness |= SHARP_EDGED
-		bodypart.unarmed_attack_effect = ATTACK_EFFECT_SLASH
-		RegisterSignals(bodypart, list(COMSIG_BODYPART_REMOVED, COMSIG_QDELETING), PROC_REF(clear_modification))
-	RegisterSignal(user, COMSIG_CARBON_POST_ATTACH_LIMB, PROC_REF(modify_legs))
+		modified_bodyparts += user.get_bodypart(BODY_ZONE_L_LEG)
+		modified_bodyparts += user.get_bodypart(BODY_ZONE_R_LEG)
+		for(var/obj/item/bodypart/bodypart in modified_bodyparts)
+			bodypart.unarmed_sharpness |= SHARP_EDGED
+			bodypart.unarmed_attack_effect = ATTACK_EFFECT_SLASH
+			RegisterSignals(bodypart, list(COMSIG_BODYPART_REMOVED, COMSIG_QDELETING), PROC_REF(clear_modification))
+		RegisterSignal(user, COMSIG_CARBON_POST_ATTACH_LIMB, PROC_REF(modify_legs))
 
 /obj/item/clothing/shoes/jackboots/dagger/dropped(mob/user)
 	. = ..()
@@ -623,5 +641,4 @@ effective or pretty fucking useless.
 
 /obj/item/clothing/shoes/jackboots/dagger/examine_more(mob/user)
 	. = ..()
-	if(user.is_holding(src))
-		. += span_notice("Upon closer inspection, you notice a dagger embedded into the sole.")
+	. += span_notice("Upon closer inspection, you notice a dagger embedded into the sole.")

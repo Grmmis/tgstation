@@ -120,11 +120,11 @@
 	category = CAT_TOOLS
 /datum/crafting_recipe/voice_changer
 	name = "Makeshift Voice Changer"
-	result = /obj/item/voice_changer
+	result = /obj/item/gas_filter/voice_changer
 	reqs = list(
-		/obj/item/radio = 1
-		/obj/item/assembly/voice/
-		/obj/item/stack/cable_coil = 15
+		/obj/item/radio = 1,
+		/obj/item/assembly/voice/ = 1,
+		/obj/item/stack/cable_coil = 15,
 	)
 	tool_behaviors = list(TOOL_SCREWDRIVER, TOOL_MULTITOOL, TOOL_WIRECUTTER)
 	result = /obj/item/
